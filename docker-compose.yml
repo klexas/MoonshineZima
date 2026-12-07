@@ -1,0 +1,93 @@
+# Moonshine for ZimaOS (ZimaBoard 2).
+# Install: ZimaOS dashboard -> App Store -> "+" (Custom install) -> Import -> paste this file.
+name: moonshine
+services:
+  moonshine:
+    image: ghcr.io/klexas/zima-moonshine:latest
+    container_name: moonshine
+    restart: unless-stopped
+    # Host networking: mDNS discovery by Moonlight, the GameStream UDP ports and the
+    # udev events (netlink) for the virtual gamepads all need the host's network namespace.
+    network_mode: host
+    # Needed for: GPU + uinput/uhid/cuse access, loading kernel modules, and the bubblewrap
+    # sandbox (user namespaces) that Moonshine starts every application in.
+    privileged: true
+    environment:
+      TZ: Etc/UTC
+      MOONSHINE_NAME: ZimaBoard
+      # Comma-separated CIDRs allowed to open the control panel (it has no password).
+      # Only used when the config file is created on first start.
+      MOONSHINE_ALLOWED_NETWORKS: 127.0.0.1/32,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10
+      MOONSHINE_LOG: moonshine=info
+    volumes:
+      # Persistent data: config, pairing state, certificates, application profiles.
+      - /DATA/AppData/moonshine/data:/data
+      # The whole /dev, so gamepads that Moonshine creates while streaming show up.
+      - /dev:/dev
+      # udev's database: Moonshine waits for udev to process new input devices.
+      - /run/udev:/run/udev:ro
+      # Kernel modules, so the container can load uinput/uhid/cuse if needed.
+      - /lib/modules:/lib/modules:ro
+    shm_size: 1gb
+    x-casaos:
+      envs:
+        - container: MOONSHINE_NAME
+          description:
+            en_us: Host name shown in Moonlight
+        - container: MOONSHINE_ALLOWED_NETWORKS
+          description:
+            en_us: Networks allowed to open the control panel (first start only)
+        - container: MOONSHINE_LOG
+          description:
+            en_us: Log level (e.g. moonshine=info or moonshine=debug)
+      volumes:
+        - container: /data
+          description:
+            en_us: Moonshine config, pairing data and application profiles
+        - container: /dev
+          description:
+            en_us: Host devices (GPU, uinput, gamepads)
+        - container: /run/udev
+          description:
+            en_us: udev database (read-only)
+        - container: /lib/modules
+          description:
+            en_us: Kernel modules (read-only)
+      ports:
+        - container: "47990"
+          description:
+            en_us: Control panel (TCP) and browser streaming (UDP)
+        - container: "47989"
+          description:
+            en_us: GameStream HTTP and PIN pairing page
+        - container: "47984"
+          description:
+            en_us: GameStream HTTPS
+
+x-casaos:
+  architectures:
+    - amd64
+  main: moonshine
+  category: Media
+  author: hgaiser (Moonshine), packaged for ZimaOS
+  developer: hgaiser
+  title:
+    en_us: Moonshine
+  tagline:
+    en_us: Moonlight-compatible game and app streaming server
+  description:
+    en_us: |
+      Moonshine is a streaming server for Moonlight clients. Every stream runs in its own
+      headless Wayland compositor and is encoded on the GPU with Vulkan Video.
+      Pair a Moonlight client from the control panel (Clients page) or at http://<ip>:47989/pin.
+  icon: https://raw.githubusercontent.com/hgaiser/moonshine/main/ui/assets/icon-192.png
+  screenshot_link:
+    - https://raw.githubusercontent.com/hgaiser/moonshine/main/assets/control-panel.png
+  index: /
+  port_map: "47990"
+  scheme: http
+  tips:
+    before_install:
+      en_us: |
+        Moonshine needs a GPU with Vulkan video encoding. On the ZimaBoard 2 that is the Intel
+        iGPU (H.264/HEVC). The control panel has no password: keep it on your LAN or a VPN.

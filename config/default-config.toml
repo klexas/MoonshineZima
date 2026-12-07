@@ -1,0 +1,27 @@
+# Moonshine configuration (seeded by the container on first start).
+# Lives at /data/.config/moonshine/config.toml inside the container,
+# i.e. /DATA/AppData/moonshine/data/.config/moonshine/config.toml on ZimaOS.
+# Every field not listed here keeps Moonshine's default.
+# Full reference: https://github.com/hgaiser/moonshine (README, SCANNERS.md, TIPS.md)
+
+name = "__MOONSHINE_NAME__"
+address = "0.0.0.0"
+
+# There is no logind/polkit in the container, so sleep inhibition cannot work.
+inhibit_sleep = false
+
+[ui]
+enabled = true
+port = 47990
+# The control panel has NO password: only these networks may open it.
+allowed_networks = __MOONSHINE_ALLOWED_NETWORKS__
+streaming = true
+
+# Applications shown in Moonlight. Commands run inside the container (in Moonshine's sandbox).
+[[application]]
+title = "Firefox"
+command = ["/usr/bin/firefox-esr"]
+
+[[application]]
+title = "Terminal"
+command = ["/usr/bin/foot"]
