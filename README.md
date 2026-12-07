@@ -42,7 +42,8 @@ docker logs -f moonshine
 
 ## 3. Pair Moonlight
 
-1. Open the control panel at `http://<zimaboard-ip>:47990`.
+1. Open the control panel at `https://<zimaboard-ip>:47990`. It uses a self-signed certificate, so accept
+   the browser warning once.
 2. In Moonlight (v6.0.0 or newer), add the ZimaBoard. It is usually found automatically. If
    not, add it by IP. Moonlight then shows a PIN.
 3. Enter the PIN on the control panel's **Clients** page, or at `http://<zimaboard-ip>:47989/pin`,

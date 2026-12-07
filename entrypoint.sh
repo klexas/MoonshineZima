@@ -18,12 +18,8 @@ for mod in uinput uhid cuse; do
 	if [ -d "/sys/module/$mod" ]; then
 		continue
 	fi
-	if modprobe "$mod" 2>/dev/null; then
-		log "Loaded kernel module $mod."
-	else
-		log "WARNING: kernel module $mod is not loaded and could not be loaded."
-		log "         Mount /lib/modules (read-only) or run 'sudo modprobe $mod' on the host."
-	fi
+	# Not every kernel has these (ZimaOS has no uinput/cuse); the checks below explain the impact.
+	modprobe "$mod" 2>/dev/null && log "Loaded kernel module $mod." || true
 done
 
 # Keyboard, mouse and touch go straight into Moonshine's compositor and need none of these.
@@ -69,5 +65,5 @@ done
 
 # --- 4. Start -----------------------------------------------------------------
 log "Starting Moonshine with $CONFIG_FILE"
-log "Control panel: http://<zimaboard-ip>:47990   PIN page: http://<zimaboard-ip>:47989/pin"
+log "Control panel: https://<zimaboard-ip>:47990   PIN page: http://<zimaboard-ip>:47989/pin"
 exec moonshine "$CONFIG_FILE" "$@"

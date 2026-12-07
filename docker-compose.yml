@@ -97,7 +97,7 @@ x-casaos:
     - https://raw.githubusercontent.com/hgaiser/moonshine/main/assets/control-panel.png
   index: /
   port_map: "47990"
-  scheme: http
+  scheme: https
   tips:
     before_install:
       en_us: |
