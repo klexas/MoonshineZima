@@ -26,13 +26,18 @@ for mod in uinput uhid cuse; do
 	fi
 done
 
-for node in /dev/uinput /dev/uhid /dev/cuse; do
-	[ -e "$node" ] || log "WARNING: $node does not exist (input forwarding may not work)."
-done
+# Keyboard, mouse and touch go straight into Moonshine's compositor and need none of these.
+[ -e /dev/uinput ] || log "WARNING: /dev/uinput is missing: Xbox/Switch-type gamepads cannot be created (PlayStation-type pads use /dev/uhid)."
+[ -e /dev/uhid ] || log "WARNING: /dev/uhid is missing: PlayStation-type gamepads cannot be created."
+[ -e /dev/cuse ] || log "NOTE: /dev/cuse is missing: Steam Input's virtual devices inside the sandbox are unavailable."
 
 if ! ls /dev/dri/renderD* >/dev/null 2>&1; then
 	log "ERROR: no GPU render node in /dev/dri. Moonshine needs the GPU for encoding."
 	log "       Pass /dev to the container (see docker-compose.yml)."
+fi
+if [ -n "${MOONSHINE_RENDER_NODE:-}" ] && [ ! -e "$MOONSHINE_RENDER_NODE" ]; then
+	log "ERROR: MOONSHINE_RENDER_NODE=$MOONSHINE_RENDER_NODE does not exist. Available:"
+	ls -l /dev/dri/by-path/ >&2 || true
 fi
 
 # --- 2. Configuration ---------------------------------------------------------

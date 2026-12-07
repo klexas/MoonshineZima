@@ -59,8 +59,9 @@ ENV HOME=/data \
     XDG_DATA_HOME=/data/.local/share \
     XDG_RUNTIME_DIR=/run/user/0 \
     MOONSHINE_LOG=moonshine=info \
-    # Intel ANV: make sure Vulkan video encode/decode are exposed on older Mesa releases.
-    ANV_DEBUG=video-decode,video-encode
+    # Intel ANV (Mesa 25.0) exposes its Vulkan Video queues only with these set.
+    # Verified on an Arc A380: without them Moonshine finds no encoder.
+    ANV_VIDEO_DECODE=1     ANV_VIDEO_ENCODE=1
 
 VOLUME ["/data"]
 

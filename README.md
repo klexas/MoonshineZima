@@ -85,25 +85,44 @@ Ports used: TCP 47984, 47989, 47990, 48010 and UDP 47990, 47998, 47999, 48000, 5
 Moonshine is not meant to be exposed to the internet. For remote play, use a VPN such as
 Tailscale.
 
-## ZimaBoard 2 hardware notes
+## ZimaBoard 2 hardware notes (verified)
 
-Upstream Moonshine lists *NVIDIA RTX, AMD RDNA2+ or Intel Arc* as supported GPUs. The
-ZimaBoard 2's Intel N150 has an Intel UHD (Xe-LP, Gen12) iGPU. Mesa's ANV driver supports
-Vulkan Video **H.264/HEVC encoding** on that generation, but **not AV1**. This setup is outside
-upstream's tested hardware, so expect modest performance (1080p60 H.264/HEVC is a realistic
-target). The image sets `ANV_DEBUG=video-decode,video-encode`, which exposes Vulkan Video on
-older Mesa releases.
+This setup was tested on a ZimaBoard 2 (ZimaOS 1.8.0, kernel 6.18.9) with a **Sparkle Intel
+Arc A380 6 GB** in the PCIe slot.
 
-To check the GPU from inside the container:
+**GPU.** The board then has two Intel GPUs. The built-in Alder Lake-N is `0000:00:02.0` and
+`renderD128`. The Arc A380 is `0000:05:00.0`, PCI ID `8086:56a5`, and `renderD129`. Only the Arc
+has a Vulkan Video encoder, so `docker-compose.yml` pins Moonshine to it in two ways:
+- `MOONSHINE_RENDER_NODE` points the compositor at the Arc's render node, by PCI path, so the
+  setting survives renumbering.
+- `MESA_VK_DEVICE_SELECT` with `..._FORCE_DEFAULT_DEVICE=1` lets Vulkan see only the Arc.
+
+If you move the card or use another GPU, check `ls -l /dev/dri/by-path` and `lspci -nn` and
+update these values.
+
+**Encoder.** The image sets `ANV_VIDEO_DECODE=1` and `ANV_VIDEO_ENCODE=1`. Without them,
+Mesa 25.0 exposes no video queue on the Arc. Moonshine's health check on the board reports
+**H.264, HEVC and HEVC 10-bit (HDR)**. AV1 encoding is not available with Debian's Mesa 25.0.
+Mesa 26.1 from trixie-backports exposed no video queue at all on this card, so the image keeps
+the stable Mesa.
+
+**Input.** The ZimaOS kernel has no `uinput` or `cuse` modules, and only `uhid` exists:
+- Keyboard, mouse, touch and pen work, because they go straight into Moonshine's compositor.
+- PlayStation-type gamepads (DualSense/DualShock) work, through `uhid`.
+- Xbox- and Switch-type gamepads **cannot** be created, because they need `uinput`. Moonlight
+  reports the type of the physical controller, so use a PlayStation controller on the client
+  for gamepad games.
+- Steam Input's virtual devices inside the sandbox (`cuse`) are unavailable.
+
+To check the setup:
 
 ```sh
-docker exec moonshine vulkaninfo --summary
-docker exec moonshine moonshine /data/.config/moonshine/config.toml healthcheck
+sudo docker logs moonshine 2>&1 | grep -E "OK|WARN|FAIL"
+sudo docker exec moonshine vulkaninfo --summary
 ```
 
-Moonshine also prints a health report at every start (`docker logs moonshine`). Some warnings
-are expected in a container: *Sleep inhibit*, since there is no logind, and possibly *Gamepad
-isolation*.
+Two warnings are expected: *Sleep inhibit*, since there is no logind in the container, and
+*uinput*.
 
 ## Updating Moonshine
 

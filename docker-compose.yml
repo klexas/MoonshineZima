@@ -19,6 +19,12 @@ services:
       # Only used when the config file is created on first start.
       MOONSHINE_ALLOWED_NETWORKS: 127.0.0.1/32,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10
       MOONSHINE_LOG: moonshine=info
+      # GPU selection. This ZimaBoard 2 has two Intel GPUs: the built-in Alder Lake-N
+      # (0000:00:02.0) and an Arc A380 in the PCIe slot (0000:05:00.0, PCI ID 8086:56a5).
+      # Moonshine must render and encode on the Arc: only it has the Vulkan Video encoder.
+      MOONSHINE_RENDER_NODE: /dev/dri/by-path/pci-0000:05:00.0-render
+      MESA_VK_DEVICE_SELECT: "8086:56a5"
+      MESA_VK_DEVICE_SELECT_FORCE_DEFAULT_DEVICE: "1"
     volumes:
       # Persistent data: config, pairing state, certificates, application profiles.
       - /DATA/AppData/moonshine/data:/data
@@ -40,6 +46,12 @@ services:
         - container: MOONSHINE_LOG
           description:
             en_us: Log level (e.g. moonshine=info or moonshine=debug)
+        - container: MOONSHINE_RENDER_NODE
+          description:
+            en_us: Render node of the GPU Moonshine renders on (/dev/dri/by-path/...)
+        - container: MESA_VK_DEVICE_SELECT
+          description:
+            en_us: vendor:device PCI ID of the GPU used for Vulkan (encoding)
       volumes:
         - container: /data
           description:
@@ -89,5 +101,6 @@ x-casaos:
   tips:
     before_install:
       en_us: |
-        Moonshine needs a GPU with Vulkan video encoding. On the ZimaBoard 2 that is the Intel
-        iGPU (H.264/HEVC). The control panel has no password: keep it on your LAN or a VPN.
+        Moonshine needs a GPU with Vulkan video encoding. This setup targets an Intel Arc A380 in
+        the ZimaBoard 2's PCIe slot (H.264/HEVC). The control panel has no password: keep it on
+        your LAN or a VPN.
